@@ -26,7 +26,7 @@ def getline(filename, lineno, module_globals=None):
     lines = getlines(filename, module_globals)
     if 1 <= lineno <= len(lines):
         return lines[lineno - 1]
-    return ''
+    return ""
 
 
 def getlines(filename, module_globals=None):
@@ -48,10 +48,12 @@ def _getline_from_code(filename, lineno):
     lines = _getlines_from_code(filename)
     if 1 <= lineno <= len(lines):
         return lines[lineno - 1]
-    return ''
+    return ""
+
 
 def _make_key(code):
     return (code.co_filename, code.co_qualname, code.co_firstlineno)
+
 
 def _getlines_from_code(code):
     code_id = _make_key(code)
@@ -63,11 +65,10 @@ def _getlines_from_code(code):
 
 def _source_unavailable(filename):
     """Return True if the source code is unavailable for such file name."""
-    return (
-        not filename
-        or (filename.startswith('<')
-            and filename.endswith('>')
-            and not filename.startswith('<frozen '))
+    return not filename or (
+        filename.startswith("<")
+        and filename.endswith(">")
+        and not filename.startswith("<frozen ")
     )
 
 
@@ -88,7 +89,7 @@ def checkcache(filename=None):
             continue
         size, mtime, lines, fullname = entry
         if mtime is None:
-            continue   # no-op for files loaded via a __loader__
+            continue  # no-op for files loaded via a __loader__
         try:
             # This import can fail if the interpreter is shutting down
             import os
@@ -123,10 +124,13 @@ def updatecache(filename, module_globals=None):
     if _source_unavailable(filename):
         return []
 
-    if filename.startswith('<frozen ') and module_globals is not None:
+    if filename.startswith("<frozen "):
         # This is a frozen module, so we need to use the filename
         # from the module globals.
-        fullname = module_globals.get('__file__')
+        if module_globals is None:
+            return []
+
+        fullname = module_globals.get("__file__")
         if fullname is None:
             return []
     else:
@@ -154,8 +158,8 @@ def updatecache(filename, module_globals=None):
                 entry = (
                     len(data),
                     None,
-                    [line + '\n' for line in data.splitlines()],
-                    fullname
+                    [line + "\n" for line in data.splitlines()],
+                    fullname,
                 )
                 cache[filename] = entry
                 return entry[2]
@@ -186,9 +190,9 @@ def updatecache(filename, module_globals=None):
     except (OSError, UnicodeDecodeError, SyntaxError):
         return []
     if not lines:
-        lines = ['\n']
-    elif not lines[-1].endswith('\n'):
-        lines[-1] += '\n'
+        lines = ["\n"]
+    elif not lines[-1].endswith("\n"):
+        lines[-1] += "\n"
     size, mtime = stat.st_size, stat.st_mtime
     cache[filename] = size, mtime, lines, fullname
     return lines
@@ -219,30 +223,28 @@ def lazycache(filename, module_globals):
 
 
 def _make_lazycache_entry(filename, module_globals):
-    if not filename or (filename.startswith('<') and filename.endswith('>')):
+    if not filename or (filename.startswith("<") and filename.endswith(">")):
         return None
     # Try for a __loader__, if available
-    if module_globals and '__name__' in module_globals:
-        spec = module_globals.get('__spec__')
-        name = getattr(spec, 'name', None) or module_globals['__name__']
-        loader = getattr(spec, 'loader', None)
+    if module_globals and "__name__" in module_globals:
+        spec = module_globals.get("__spec__")
+        name = getattr(spec, "name", None) or module_globals["__name__"]
+        loader = getattr(spec, "loader", None)
         if loader is None:
-            loader = module_globals.get('__loader__')
-        get_source = getattr(loader, 'get_source', None)
+            loader = module_globals.get("__loader__")
+        get_source = getattr(loader, "get_source", None)
 
         if name and get_source:
+
             def get_lines(name=name, *args, **kwargs):
                 return get_source(name, *args, **kwargs)
+
             return (get_lines,)
     return None
 
 
-
 def _register_code(code, string, name):
-    entry = (len(string),
-             None,
-             [line + '\n' for line in string.splitlines()],
-             name)
+    entry = (len(string), None, [line + "\n" for line in string.splitlines()], name)
     stack = [code]
     while stack:
         code = stack.pop()
